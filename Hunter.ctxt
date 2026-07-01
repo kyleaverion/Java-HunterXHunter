@@ -1,0 +1,16 @@
+#BlueJ class context
+comment0.target=Hunter
+comment0.text=\r\n\ The\ Hunter\ class\ represents\ the\ player.\ It\ handles\ movement,\ collision\r\n\ with\ walls,\ and\ interaction\ with\ game\ objects\ like\ Treasure,\ Key,\ Door,\ and\ Enemy.\r\n
+comment1.params=
+comment1.target=Hunter()
+comment2.params=w
+comment2.target=void\ addedToWorld(greenfoot.World)
+comment3.params=
+comment3.target=void\ act()
+comment4.params=
+comment4.target=void\ checkKeypress()
+comment5.params=dx\ dy
+comment5.target=void\ attemptMove(int,\ int)
+comment6.params=
+comment6.target=void\ checkInteractions()
+numComments=7

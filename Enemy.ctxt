@@ -1,0 +1,15 @@
+#BlueJ class context
+comment0.target=Enemy
+comment0.text=\r\n\ Enemy\ is\ a\ dynamic\ obstacle\ that\ moves\ back\ and\ forth.\r\n\ The\ Hunter\ loses\ a\ life\ upon\ collision.\r\n
+comment1.params=
+comment1.target=Enemy()
+comment2.params=
+comment2.target=void\ act()
+comment2.text=\r\n\ The\ act\ method\ moves\ the\ enemy\ and\ checks\ for\ walls\ to\ turn\ around.\r\n
+comment3.params=
+comment3.target=void\ moveEnemy()
+comment3.text=\r\n\ Implements\ intelligent\ movement\ with\ random\ direction\ changes.\r\n
+comment4.params=
+comment4.target=void\ chooseNewDirection()
+comment4.text=\r\n\ Randomly\ chooses\ a\ new\ direction\ for\ the\ enemy.\r\n
+numComments=5

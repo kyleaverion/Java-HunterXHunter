@@ -1,0 +1,10 @@
+#BlueJ class context
+comment0.target=LevelLabel
+comment0.text=\r\n\ LevelLabel\ -\ Displays\ the\ current\ level\ category,\ number,\ and\ progress\r\n
+comment1.params=category\ levelNumber\ treasuresCollected\ totalTreasures\ hasKey
+comment1.target=LevelLabel(java.lang.String,\ int,\ int,\ int,\ boolean)
+comment2.params=category\ levelNumber\ treasuresCollected\ totalTreasures\ hasKey
+comment2.target=void\ update(java.lang.String,\ int,\ int,\ int,\ boolean)
+comment3.params=
+comment3.target=void\ updateImage()
+numComments=4

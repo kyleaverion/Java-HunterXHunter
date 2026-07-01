@@ -1,0 +1,12 @@
+#BlueJ class context
+comment0.target=ScoreBoard
+comment0.text=\r\n\ ScoreBoard\ displays\ the\ current\ score\ and\ lives\ to\ the\ player.\r\n\ NOTE\:\ This\ class\ is\ updated\ to\ be\ compatible\ with\ MyWorld.\r\n
+comment1.params=score\ lives
+comment1.target=ScoreBoard(int,\ int)
+comment1.text=\r\n\ Constructor\ now\ accepts\ initial\ score\ and\ lives,\ as\ called\ by\ MyWorld.\r\n
+comment2.params=score\ lives
+comment2.target=void\ update(int,\ int)
+comment2.text=\r\n\ Updates\ the\ display\ with\ current\ game\ stats.\r\n
+comment3.params=
+comment3.target=void\ act()
+numComments=4

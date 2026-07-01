@@ -1,0 +1,547 @@
+HunterXHunter - Code Mapping and Game Mechanics
+==============================================
+
+This document explains how each Java file in the HunterXHunter Greenfoot project works
+and how the overall game mechanism functions.
+
+------------------------------------------------------------
+SECTION 1: OVERALL GAME MECHANISM
+------------------------------------------------------------
+
+1. Game Start and Main Menu
+   - The game begins in the world defined by MainMenu.java.
+   - The main menu shows a background image and waits for the player to click.
+   - When the player clicks anywhere on the main menu, the game switches to the
+     LevelSelector world.
+
+2. Level Selection
+   - LevelSelector.java presents difficulty categories and level numbers:
+       * Categories: EASY, MEDIUM, HARD, EXPERT (4 categories)
+       * Levels per category: 1 to 4 (total of 16 levels)
+   - The player uses the keyboard to choose:
+       * LEFT / RIGHT: change difficulty category
+       * UP / DOWN: change level number within that category
+       * ENTER: confirm selection and start the chosen level
+   - When ENTER is pressed, a new MyWorld is created with the selected category
+     and level index.
+
+3. Playing a Level (MyWorld)
+   - MyWorld.java is the main gameplay world.
+   - It constructs a maze based on a 2D map made of characters:
+       * W = Wall (blocks movement)
+       * H = Hunter starting position (the player)
+       * T = Treasure (collectible, gives score)
+       * K = Key (needed to open a door)
+       * D = Door (exit point of the level)
+       * E = Enemy (moving danger)
+       * " " (space) = empty floor
+   - Each category (easy, medium, hard, expert) has 4 levels, described in
+     static String[][][] arrays inside MyWorld.
+   - During gameplay:
+       * The player moves the Hunter using arrow keys.
+       * Treasures increase score and count toward total collected treasures.
+       * The key allows opening the door, but only after all treasures
+         are collected.
+       * Enemies cause the player to lose lives when touched.
+       * When all lives are lost, the GameOverWorld is shown.
+       * When the door is successfully opened with all treasures collected,
+         the level is completed and the next level is loaded.
+       * When all 16 levels are completed, the VictoryWorld is shown.
+   - The ESC key can be used at any time in MyWorld to return to the main menu.
+
+4. Game Over and Victory
+   - GameOverWorld.java shows a game-over screen when the player runs out of lives.
+       * It shows two options: RETRY LEVEL and MAIN MENU.
+       * UP / DOWN keys switch the selected option.
+       * ENTER confirms the choice:
+           - RETRY LEVEL: reloads the same category and level in MyWorld.
+           - MAIN MENU: returns to MainMenu.
+   - VictoryWorld.java shows a victory screen when all categories and levels
+     are completed.
+       * ENTER: return to MainMenu.
+       * SPACE: go to LevelSelector to pick levels again.
+
+------------------------------------------------------------
+SECTION 2: CLASS-BY-CLASS EXPLANATION
+------------------------------------------------------------
+
+1. MainMenu.java
+-----------------
+Role:
+   - Represents the first screen (world) the player sees.
+   - Allows the player to start the game by clicking.
+
+Key points:
+   - Extends World: this class IS a Greenfoot world.
+   - Constructor:
+       * Calls super(600, 400, 1) to create a world 600x400 pixels with
+         cell size 1.
+       * Calls a private prepare() method.
+   - prepare():
+       * Loads an image file named "MainMenu.png".
+       * Scales it to the world size.
+       * Sets it as the background image.
+   - act():
+       * Runs repeatedly.
+       * If the player clicks anywhere on the world (Greenfoot.mouseClicked(this)),
+         the world is switched to a new LevelSelector instance.
+
+
+2. LevelSelector.java
+----------------------
+Role:
+   - Allows the player to choose a difficulty category and a specific level.
+
+Fields:
+   - String[] categories = {"EASY", "MEDIUM", "HARD", "EXPERT"};
+   - int selectedCategory: index of the currently highlighted category.
+   - int selectedLevel: index of the currently highlighted level number
+     (0 to 3, which correspond to levels 1 to 4).
+
+Constructor:
+   - Creates a world of size 600x400 pixels.
+   - Calls updateDisplay() to draw the menu.
+
+updateDisplay():
+   - Sets a background image "LevelSelector.png" and scales it to the world size.
+   - Draws each category name horizontally across the screen:
+       * The currently selected category is drawn in green, bold and larger font.
+       * Other categories are drawn in light gray, smaller font.
+   - Draws level numbers (1 to 4) across the lower part of the screen:
+       * The selected level is highlighted in green and larger font.
+       * Others are light gray.
+
+act():
+   - Reads a key from Greenfoot.getKey().
+   - If LEFT is pressed: moves selectedCategory one step left (with wrap-around).
+   - If RIGHT is pressed: moves selectedCategory one step right (with wrap-around).
+   - If UP is pressed: moves selectedLevel up (with wrap-around among 0–3).
+   - If DOWN is pressed: moves selectedLevel down (with wrap-around among 0–3).
+   - If ENTER is pressed:
+       * Creates a new MyWorld using the selectedCategory and selectedLevel.
+       * Switches to that new MyWorld.
+
+
+3. MyWorld.java
+----------------
+Role:
+   - Core gameplay world where the maze, player, treasures, key, door and enemies
+     all exist.
+   - Manages the level layout, score, lives, transitions between levels, and
+     HUD elements like ScoreBoard and LevelLabel.
+
+Important constants and fields:
+   - public static final int CELL_SIZE = 50;
+       * Each grid cell in the world is 50x50 pixels.
+   - int score = 0;  // player score
+   - int lives = 3;  // starting lives
+   - ScoreBoard scoreBoard;  // HUD object that displays score and lives
+   - Hunter hunter;          // reference to the player actor
+   - boolean hasKey = false; // true if the player has collected the key
+   - int currentCategory;    // 0–3 (EASY, MEDIUM, HARD, EXPERT)
+   - int currentLevel;       // 0–3 within each category
+   - int totalTreasures;     // number of treasures in the current level
+   - int collectedTreasures; // how many treasures have been collected
+   - LevelLabel levelLabel;  // HUD element showing level and progress
+
+Level maps:
+   - easyLevels, mediumLevels, hardLevels, expertLevels:
+       * Each is a 3D String array: [levelIndex][row][column].
+       * Each cell in the 2D map is a character string: "W", "H", "T", "K", "D", "E", or " ".
+       * These maps describe the maze layout for each difficulty and level.
+
+Constructor MyWorld(int category, int level):
+   - Calls super(...) with:
+       * Width: number of columns in the chosen map.
+       * Height: number of rows in the chosen map.
+       * Cell size: CELL_SIZE (50 pixels).
+       * Bounded world: false.
+   - Saves currentCategory and currentLevel.
+   - Retrieves the 2D map for the selected category and level.
+   - Sets Greenfoot speed to 50 for smoother movement.
+   - setPaintOrder(...): defines which actors appear on top in the rendering
+     order (ScoreBoard and LevelLabel above the player and other objects).
+   - Calls buildLevel(...) to read the map and place all actors.
+   - Creates a ScoreBoard with the initial score and lives, and adds it near
+     the top center of the world.
+   - Creates a LevelLabel showing category, level number, treasure progress,
+     and key status, and places it at the bottom.
+   - Calls addExitText() to draw "Press ESC to exit" in the lower-right corner.
+
+addExitText():
+   - Draws a small instruction text directly onto the background image so the
+     player knows they can press ESC to go back to the main menu.
+
+getLevelMapStatic / getLevelMap:
+   - Helper methods that select the right 2D level map array based on category
+     and level.
+
+buildLevel(String[][] map):
+   - Reads the 2D map and places actors accordingly:
+       * "W" -> add a new Wall at (x, y).
+       * "H" -> create a Hunter and place it at (x, y).
+       * "T" -> add a Treasure at (x, y) and increment totalTreasures.
+       * "K" -> add a Key at (x, y).
+       * "D" -> add a Door at (x, y).
+       * "E" -> add an Enemy at (x, y).
+   - Also resets totalTreasures and collectedTreasures for the level.
+
+increaseScore(int amount):
+   - Adds the given amount to the score.
+   - Increments collectedTreasures.
+   - Updates the ScoreBoard display.
+   - Calls updateLevelLabel() to refresh the text showing progress.
+
+canOpenDoor():
+   - Returns true only if:
+       * hasKey is true AND
+       * collectedTreasures >= totalTreasures.
+   - This condition is used by the Hunter when colliding with the Door.
+
+updateLevelLabel():
+   - If the LevelLabel exists, passes the current category name, level number,
+     collected and total treasures, and hasKey state to LevelLabel.update().
+
+getCategoryName():
+   - Converts currentCategory (0–3) into the strings "EASY", "MEDIUM",
+     "HARD", or "EXPERT".
+
+setHasKey(boolean state) and getHasKey():
+   - Setter and getter for the hasKey flag.
+   - When the key is collected by Hunter, setHasKey(true) is called and the
+     LevelLabel is updated.
+
+loseLife():
+   - Decreases lives by 1 and updates the ScoreBoard.
+   - If lives <= 0:
+       * Plays "gameover.wav".
+       * Switches to a new GameOverWorld, passing final score, category,
+         and level.
+   - Otherwise (still have lives left):
+       * Plays a "hit.wav" sound.
+       * Finds the original starting position "H" in the map and moves the
+         Hunter back to that tile.
+
+completeLevel():
+   - Called when the Hunter successfully opens the door with the key and all
+     treasures collected.
+   - Plays "door.wav".
+   - Shows a "LEVEL COMPLETE!" message with the score.
+   - Delays briefly to let the player see the message.
+   - Determines the next level:
+       * nextLevel = currentLevel + 1.
+       * If nextLevel reaches 4, it wraps to 0 and nextCategory is incremented.
+       * If nextCategory reaches 4 (beyond EXPERT), then all levels are finished:
+           - Plays "victory.wav".
+           - Switches to VictoryWorld, passing the final score.
+       * Otherwise, creates a new MyWorld(nextCategory, nextLevel) to
+         continue the game.
+
+act() in MyWorld:
+   - Continuously checks for the ESC key:
+       * If ESC is pressed, switches back to MainMenu.
+
+
+4. Hunter.java
+---------------
+Role:
+   - Represents the player character.
+   - Handles player movement with arrow keys and all interactions with
+     walls, door, treasures, key, and enemies.
+
+Fields:
+   - MOVE_DISTANCE = 1: how many cells to move per step.
+   - MyWorld world: reference to the current MyWorld (set in addedToWorld()).
+   - moveDelay and MOVE_SPEED: control how quickly the Hunter moves so it is
+     smooth but not too fast.
+
+Constructor:
+   - Sets the Hunter image to "hunter.png" and scales it to CELL_SIZE.
+   - If the image cannot be found, creates a green circle as a fallback graphic.
+
+addedToWorld(World w):
+   - Called automatically when the Hunter is added to the world.
+   - Casts the world to MyWorld and stores the reference.
+
+act():
+   - Called every frame.
+   - Calls checkKeypress() to handle movement.
+   - Calls checkInteractions() to handle collisions with objects.
+
+checkKeypress():
+   - Looks at which arrow keys are currently being held down using
+     Greenfoot.isKeyDown("up" / "down" / "left" / "right").
+   - Sets dx and dy accordingly.
+   - Uses moveDelay and MOVE_SPEED to slow down movement slightly so the
+     Hunter moves one cell at controlled intervals.
+   - When it is time to move, calls attemptMove(dx, dy).
+
+attemptMove(int dx, int dy):
+   - Computes newX and newY = current position + dx, dy.
+   - Checks for a Wall or Door one step ahead:
+       * If there is a Wall: the Hunter does not move.
+       * If there is a Door:
+           - If world.canOpenDoor() is true:
+               + Calls world.completeLevel() to finish the level.
+           - Else if the player does not have a key yet:
+               + Shows a message: "Door is locked! Find the key first."
+           - Else (has key but not all treasures):
+               + Shows a message: "Collect all treasures before opening the door!"
+       * If there is neither a Wall nor a Door: the Hunter moves to (newX, newY).
+
+checkInteractions():
+   - Checks for collision (intersection) with four object types:
+       * Treasure:
+           - Plays "treasure.wav".
+           - Calls world.increaseScore(100).
+           - Removes the Treasure from the world.
+           - Clears any previous message text at the bottom.
+       * Key:
+           - Plays "key.wav".
+           - Calls world.setHasKey(true).
+           - Removes the Key.
+           - Shows the message: "You found a key! Find the door."
+       * Enemy:
+           - Calls world.loseLife().
+           - Shows: "You were hit by an enemy!"
+
+
+5. Enemy.java
+--------------
+Role:
+   - Represents a moving enemy that the Hunter must avoid.
+   - Moves around the maze, changing direction intelligently and randomly.
+
+Fields:
+   - dx, dy: current movement direction in x and y.
+   - moveDelay and MOVE_SPEED: control how often the enemy moves.
+   - directionChangeCounter and CHANGE_DIRECTION_INTERVAL: control how often
+     the direction is changed even if not blocked.
+
+Constructor:
+   - Sets the image to "enemy.png" and scales to CELL_SIZE.
+   - If no image is found, creates a magenta triangular fallback image to
+     represent the enemy.
+
+act():
+   - Decreases moveDelay each frame.
+   - When moveDelay reaches 0, calls moveEnemy() and resets moveDelay.
+
+moveEnemy():
+   - Increments directionChangeCounter.
+   - Checks the tile in front for Wall or Door.
+   - If there is a Wall or Door or the directionChangeCounter hits the
+     CHANGE_DIRECTION_INTERVAL:
+       * Calls chooseNewDirection() to pick a new direction randomly.
+       * Resets directionChangeCounter.
+   - Otherwise, attempts to move one step in the current direction.
+       * If the new position is inside world boundaries, moves there.
+       * If moving would go outside the world, calls chooseNewDirection().
+
+chooseNewDirection():
+   - Randomly chooses one of four directions: right, left, down, up.
+
+
+6. Wall.java
+-------------
+Role:
+   - A static barrier that blocks movement for the Hunter and affects enemies.
+
+Constructor:
+   - Sets image to "wall.png" and scales it to CELL_SIZE.
+   - If the image is missing, creates a brown square as a fallback.
+
+Walls are placed into the world by MyWorld.buildLevel() wherever the map
+contains "W".
+
+
+7. Treasure.java
+-----------------
+Role:
+   - Collectible object that increases the players score and counts toward
+     the total treasures needed to open the door.
+
+Constructor:
+   - Sets image to "treasure.png" and scales it to CELL_SIZE.
+   - If the image is missing, creates a blue circle as a fallback.
+
+Treasures are placed by MyWorld.buildLevel() wherever the map has "T".
+
+
+8. Key.java
+-----------
+Role:
+   - Collectible object that allows the Hunter to open the door.
+
+Constructor:
+   - Sets image to "key.png" and scales it to CELL_SIZE.
+   - If the image is missing, draws a simple yellow cross-like key using
+     rectangles as a fallback.
+
+Keys are placed by MyWorld.buildLevel() wherever the map has "K".
+
+
+9. Door.java
+------------
+Role:
+   - Represents the exit of the level.
+   - The Hunter can only pass through when they have the key and have
+     collected all treasures.
+
+Constructor:
+   - Sets image to "door.png" and scales it to CELL_SIZE.
+   - If the image is missing, creates a red square as a fallback.
+
+Doors are placed by MyWorld.buildLevel() wherever the map has "D".
+
+
+10. ScoreBoard.java
+--------------------
+Role:
+   - HUD (Heads-Up Display) actor that shows the current score and
+     remaining lives at the top of the screen.
+
+Fields:
+   - GreenfootImage background: the image on which text is drawn.
+   - IMAGE_WIDTH, IMAGE_HEIGHT: dimensions of the scoreboard image calculated
+     based on CELL_SIZE.
+
+Constructor ScoreBoard(int score, int lives):
+   - Creates an image wide enough for text (about 7 cells wide).
+   - Calls update(score, lives) immediately to draw the initial score and lives.
+
+update(int score, int lives):
+   - Clears the background.
+   - Fills it with a dark gray rectangle.
+   - Sets a white font and draws:
+       * "Score: <score>" near the left side.
+       * "Lives: <lives>" closer to the center.
+   - MyWorld calls this update method whenever score or lives change.
+
+act():
+   - Intentionally empty, because all logic comes from MyWorld calling update().
+
+
+11. LevelLabel.java
+--------------------
+Role:
+   - HUD actor that shows which category and level are being played and
+     the players progress.
+
+Fields:
+   - category: text like "EASY", "MEDIUM", etc.
+   - levelNumber: the current level number (16 instead of 03 internally).
+   - treasuresCollected and totalTreasures.
+   - hasKey: whether the Hunter currently has the key.
+
+Constructor and update(...):
+   - Both set the internal fields and call updateImage().
+
+updateImage():
+   - Creates a transparent image.
+   - Draws:
+       * Category and level text, e.g., "EASY - Level 1".
+       * Treasure progress: "Treasures: X/Y".
+       * Key status: "Key: 6" (check mark) in green if hasKey is true,
+         otherwise "Key: 7" in red.
+   - Sets this image as the actors display.
+
+MyWorld updates this label whenever treasure or key status changes.
+
+
+12. GameOverWorld.java
+-----------------------
+Role:
+   - Shown when the player runs out of lives.
+   - Allows the player to retry the same level or go back to the main menu.
+
+Fields:
+   - finalScore: the score reached before game over.
+   - category, level: the category and level where the player lost.
+   - retrySelected: boolean that tracks which option is currently highlighted.
+
+Constructor GameOverWorld(int score, int category, int level):
+   - Creates a 600x400 world.
+   - Stores the final score and level information.
+   - Calls updateDisplay().
+
+updateDisplay():
+   - Sets background image "GameOverWorld.png" and scales it.
+   - Draws the two options on top of that background:
+       * "RETRY LEVEL"
+       * "MAIN MENU"
+   - The currently selected option is drawn in green, bold and larger font.
+   - The non-selected option is drawn in light gray and smaller font.
+
+act():
+   - Reads key input with Greenfoot.getKey().
+   - UP or DOWN: toggles retrySelected and calls updateDisplay() to visually
+     switch the highlight.
+   - ENTER:
+       * If retrySelected is true: creates a new MyWorld(category, level) to
+         retry the same level.
+       * If retrySelected is false: goes back to the MainMenu.
+
+
+13. VictoryWorld.java
+----------------------
+Role:
+   - Final screen shown when all categories and levels are completed.
+   - Lets the player return to the main menu or back to the level selector.
+
+Fields:
+   - finalScore: the total score achieved when finishing the game.
+
+Constructor VictoryWorld(int score):
+   - Creates a 600x400 world.
+   - Stores the final score.
+   - Calls prepare().
+
+prepare():
+   - Loads "VictoryWorld.png" and scales it to fit the world.
+   - Sets it as the background.
+
+act():
+   - Reads key from Greenfoot.getKey().
+   - If ENTER is pressed: go to MainMenu.
+   - If SPACE is pressed: go to LevelSelector.
+
+------------------------------------------------------------
+SECTION 3: PLAYER CONTROLS SUMMARY
+------------------------------------------------------------
+
+- MainMenu:
+    * MOUSE CLICK anywhere: open LevelSelector.
+
+- LevelSelector:
+    * LEFT / RIGHT: change difficulty category.
+    * UP / DOWN: change level number (14).
+    * ENTER: start the selected level (MyWorld).
+
+- MyWorld (gameplay):
+    * ARROW KEYS: move the Hunter (player) around the maze.
+    * ESC: return to MainMenu.
+
+- During gameplay (interactions):
+    * Touch Treasure: +100 score, increases collected treasures.
+    * Touch Key: gain a key; allows opening the Door later.
+    * Touch Enemy: lose 1 life; if lives reach 0, go to GameOverWorld.
+    * Touch Door:
+        - If you have the key AND have collected all treasures:
+            -> level completes and you go to the next level or category.
+        - Else if no key:
+            -> message: need to find the key.
+        - Else if missing treasures:
+            -> message: need to collect all treasures first.
+
+- GameOverWorld:
+    * UP / DOWN: switch between "RETRY LEVEL" and "MAIN MENU".
+    * ENTER: activate selected option.
+
+- VictoryWorld:
+    * ENTER: go back to MainMenu.
+    * SPACE: go to LevelSelector.
+
+------------------------------------------------------------
+END OF DOCUMENT
+------------------------------------------------------------

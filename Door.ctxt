@@ -1,0 +1,6 @@
+#BlueJ class context
+comment0.target=Door
+comment0.text=\r\n\ Door\ is\ a\ barrier\ that\ requires\ the\ Hunter\ to\ have\ a\ Key\ to\ pass\ through.\r\n
+comment1.params=
+comment1.target=Door()
+numComments=2

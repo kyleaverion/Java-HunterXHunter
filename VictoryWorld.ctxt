@@ -1,0 +1,10 @@
+#BlueJ class context
+comment0.target=VictoryWorld
+comment0.text=\r\n\ VictoryWorld\ -\ Congratulations\ screen\ when\ all\ 16\ levels\ are\ completed\r\n
+comment1.params=score
+comment1.target=VictoryWorld(int)
+comment2.params=
+comment2.target=void\ prepare()
+comment3.params=
+comment3.target=void\ act()
+numComments=4
